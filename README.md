@@ -10,3 +10,4 @@ En preparación: por ahora el repositorio contiene documentación de trabajo. La
 
 - [Forma de trabajo con Git](docs/forma-de-trabajo-git.md)
 - [Diseño inicial del repositorio](docs/superpowers/specs/2026-12-05-cartera-inversiones-repo-design.md)
+- [Diseño del MVP](docs/superpowers/specs/2026-12-05-cartera-mvp-design.md)
