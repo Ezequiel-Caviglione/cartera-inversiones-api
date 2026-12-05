@@ -1,0 +1,12 @@
+# Cartera de Inversiones API
+
+API backend para registrar y consultar una cartera de inversiones con datos ficticios. El proyecto sirve como portfolio para demostrar desarrollo backend, diseño de APIs, SQL y prácticas de seguridad.
+
+## Estado
+
+En preparación: por ahora el repositorio contiene documentación de trabajo. La implementación y la selección de tecnologías se definirán más adelante.
+
+## Documentación
+
+- [Forma de trabajo con Git](docs/forma-de-trabajo-git.md)
+- [Diseño inicial del repositorio](docs/superpowers/specs/2026-12-05-cartera-inversiones-repo-design.md)
