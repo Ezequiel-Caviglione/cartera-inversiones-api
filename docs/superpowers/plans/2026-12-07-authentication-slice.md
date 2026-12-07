@@ -261,7 +261,6 @@ Ejecutar rollback sólo en la base desechable `cartera_test`.
 - `UserResponse`: `id: UUID`, `email: str`, `role: Literal["USER", "ADMIN"]`.
 - `UserRecord(id: UUID, email: str, role: str, password_hash: str)` es el resultado del lookup interno; nunca se serializa directamente.
 - `ApiError(status_code: int, code: str, message: str)` serializa el envelope común `{ "error": { "code": code, "message": message } }`.
-- `ApiError(status_code: int, code: str, message: str)` serializa el envelope común `{ "error": { "code": code, "message": message } }`.
 - `hash_password(password: str) -> str` y `verify_password(password: str, password_hash: str) -> bool` usan `PasswordHash.recommended()` de `pwdlib`.
 - `create_user_with_portfolio(pool, email: str, password_hash: str) -> UserRecord` inserta usuario y cartera en una transacción.
 - `POST /api/v1/auth/register` devuelve 201, 409 para email duplicado y 422 para request inválido.
@@ -419,7 +418,7 @@ class RegisterRequest(BaseModel):
 - `get_active_session_user(pool, token_digest: bytes, now: datetime) -> AuthenticatedUser | None`.
 - `POST /api/v1/auth/login` devuelve `{access_token, token_type: "bearer", expires_at}`.
 
-- [ ] Escribir primero tests unitarios con reloj falso: cinco fallos desde una IP dentro de 900 segundos hacen que `retry_after(ip)` devuelva segundos positivos; al avanzar el reloj más de 900 segundos devuelve `None`; otra IP mantiene su propio contador.
+- [ ] Escribir primero tests unitarios con reloj falso: cinco intentos reservados desde una IP dentro de 900 segundos hacen que `begin_attempt(ip)` permita esos intentos; el sexto devuelve segundos positivos para `Retry-After`; al avanzar el reloj más de 900 segundos vuelve a permitir y otra IP mantiene su propio contador.
 - [ ] Usar una prueba del limitador con reloj inyectado:
 
 ```python
