@@ -134,8 +134,9 @@ from cartera_api.config import Settings
 @pytest.fixture(scope="session")
 def test_settings() -> Settings:
     database_url = os.environ.get("TEST_DATABASE_URL", "")
-    if urlsplit(database_url).path.removeprefix("/") != "cartera_test":
-        pytest.exit("Set TEST_DATABASE_URL to a PostgreSQL database named cartera_test")
+    parsed = urlsplit(database_url)
+    if parsed.hostname not in {"localhost", "127.0.0.1", "::1"} or parsed.path.removeprefix("/") != "cartera_test":
+        pytest.exit("Set TEST_DATABASE_URL to local PostgreSQL database cartera_test")
     return Settings(database_url=database_url)
 ```
 
@@ -260,42 +261,32 @@ Ejecutar rollback sólo en la base desechable `cartera_test`.
 - `RegisterRequest`: `email: EmailStr`, `password: str` con min 12 y max 128.
 - `UserResponse`: `id: UUID`, `email: str`, `role: Literal["USER", "ADMIN"]`.
 - `UserRecord(id: UUID, email: str, role: str, password_hash: str)` es el resultado del lookup interno; nunca se serializa directamente.
-- `ApiError(status_code: int, code: str, message: str)` serializa el envelope común `{ "error": { "code": code, "message": message } }`.
+- `ApiError(status_code: int, code: str, message: str, headers: Mapping[str, str] | None = None)` serializa el envelope común y puede propagar headers como `Retry-After`.
 - `hash_password(password: str) -> str` y `verify_password(password: str, password_hash: str) -> bool` usan `PasswordHash.recommended()` de `pwdlib`.
 - `create_user_with_portfolio(pool, email: str, password_hash: str) -> UserRecord` inserta usuario y cartera en una transacción.
 - `POST /api/v1/auth/register` devuelve 201, 409 para email duplicado y 422 para request inválido.
 
 - [ ] Escribir primero `test_hash_is_argon2id_and_does_not_store_plaintext`, que hashea `"Fake-Portfolio-Password-123!"`, verifica el password correcto y comprueba que la cadena guardada contiene `$argon2id$` pero no el password original.
+- [ ] Usar esta prueba unitaria:
+
+```python
+from cartera_api.auth.security import hash_password, verify_password
+
+
+def test_hash_is_argon2id_and_does_not_store_plaintext():
+    password = "Fake-Portfolio-Password-123!"
+    password_hash = hash_password(password)
+
+    assert password_hash != password
+    assert "$argon2id$" in password_hash
+    assert verify_password(password, password_hash)
+    assert not verify_password("Different-Password-123!", password_hash)
+```
+
 - [ ] Ejecutar `python -m pytest tests/unit/test_password_hashing.py -q` y confirmar FAIL porque el módulo todavía no existe.
 - [ ] Implementar hasher con `PasswordHash.recommended()` y verificación a través de `PasswordHash.verify()`; no registrar password ni hash.
 - [ ] Escribir integración para POST register y consultar con SQL que existe una fila `users` con email normalizado/rol `USER` y una fila `portfolios` ligada a su ID.
-- [ ] Crear el fixture `client` en `tests/conftest.py` exactamente así:
-
-```python
-import pytest
-from fastapi.testclient import TestClient
-
-from cartera_api.main import create_app
-
-
-@pytest.fixture
-def client(test_settings):
-    app = create_app(test_settings)
-    with TestClient(app) as test_client:
-        yield test_client
-```
-
-- [ ] Agregar fixture `clean_auth_tables(client)`:
-
-```python
-@pytest.fixture
-def clean_auth_tables(client):
-    with client.app.state.pool.connection() as conn:
-        conn.execute("TRUNCATE sessions, portfolios, users CASCADE")
-```
-
-Solicitarlo en cada prueba de integración que requiera la base vacía.
-- [ ] Implementar ambos fixtures así:
+- [ ] Implementar fixtures para que cada test de integración abra/cierre lifespan y limpie sólo la base `cartera_test`:
 
 ```python
 import pytest
@@ -389,7 +380,7 @@ class RegisterRequest(BaseModel):
 
 - [ ] Definir `LoginRequest` con el mismo `email` normalizado, password de 12–128 caracteres y `extra="forbid"`.
 - [ ] Montar router `/api/v1/auth` y crear en registro siempre rol `USER`; el JSON no acepta `role`, `user_id` ni `portfolio_id`.
-- [ ] Instalar handler para `RequestValidationError` que devuelve el envelope `{ "error": { "code": "validation_error", "message": "La solicitud no es válida.", "fields": [...] } }`; `fields` contiene `loc` y `type`, nunca `input`.
+- [ ] Instalar handler para `ApiError` y `RequestValidationError`: ambos devuelven el envelope `{ "error": { "code": "...", "message": "..." } }`; validation añade `fields` con `loc` y `type`, nunca `input`; el handler de `ApiError` propaga `headers`.
 - [ ] Verificar casos: alta válida `201`; la misma dirección normalizada vuelve `409`; password de 11 y 129 caracteres y email inválido devuelven 422; la respuesta no contiene hash.
 - [ ] Verificar que un password inválido no vuelve reflejado en el body de error: enviar `password = "secreto1"`, comprobar `status_code == 422` y `"secreto1" not in response.text`.
 - [ ] Verificar que enviar `role: "ADMIN"` devuelve 422 por `extra="forbid"` y no inserta usuario ni cartera.
@@ -492,9 +483,27 @@ def test_invalid_credentials_have_identical_error(client, clean_auth_tables):
 - [ ] Ejecutar `python -m pytest tests/integration/test_login.py -q` y confirmar FAIL antes del endpoint de login.
 - [ ] Implementar login: normalizar email, consultar usuario, verificar el hash; si no existe, verificar contra un hash ficticio creado una vez al iniciar el servicio; no incrementar errores por requests que fallaron validación 422.
 - [ ] Obtener la IP inmediata desde `request.client.host` (o `"unknown"` si no está disponible); no confiar en `X-Forwarded-For`.
-- [ ] Guardar una instancia del limitador en `app.state.login_limiter` y exponer `get_login_rate_limiter(request)`. En login llamar `begin_attempt(ip)` antes de verificar credenciales; si devuelve segundos responder 429 con `Retry-After`; credenciales incorrectas devuelven el error genérico 401; login correcto llama `reset(ip)`.
+- [ ] Guardar una instancia del limitador en `app.state.login_limiter` y exponer `get_login_rate_limiter(request)`. En login llamar `begin_attempt(ip)` antes de verificar credenciales; si devuelve segundos lanzar `ApiError(429, "rate_limited", "Demasiados intentos.", {"Retry-After": str(seconds)})`; credenciales incorrectas devuelven el error genérico 401; login correcto llama `reset(ip)`.
 - [ ] Generar bearer con `secrets.token_urlsafe(32)`, guardar `hashlib.sha256(token.encode("utf-8")).digest()` y vencimiento UTC de 30 minutos; la sesión se inserta en una transacción.
-- [ ] Añadir test API: tras cinco `401` desde la misma IP, el intento siguiente devuelve 429 y header `Retry-After`; un login válido limpia los fallos de esa IP.
+- [ ] Añadir test API: tras cinco `401` desde la misma IP, el intento siguiente devuelve `429` y header `Retry-After`; un login válido limpia los fallos de esa IP:
+
+```python
+def test_login_rate_limit_returns_retry_after(client, clean_auth_tables):
+    for _ in range(5):
+        response = client.post(
+            "/api/v1/auth/login",
+            json={"email": "nobody@example.test", "password": "Fake-Portfolio-Password-123!"},
+        )
+        assert response.status_code == 401
+
+    blocked = client.post(
+        "/api/v1/auth/login",
+        json={"email": "nobody@example.test", "password": "Fake-Portfolio-Password-123!"},
+    )
+    assert blocked.status_code == 429
+    assert 0 < int(blocked.headers["Retry-After"]) <= 900
+```
+
 - [ ] Ejecutar pruebas unitarias de limitador e integración de login; esperar PASS.
 - [ ] Commit: `feat: add revocable bearer login sessions`.
 
