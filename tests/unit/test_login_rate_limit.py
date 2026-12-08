@@ -26,3 +26,14 @@ def test_successful_login_resets_attempts_for_ip():
     limiter.reset("198.51.100.10")
 
     assert limiter.begin_attempt("198.51.100.10") is None
+
+
+def test_expired_ip_bucket_is_removed_when_another_ip_arrives():
+    now = [0.0]
+    limiter = LoginRateLimiter(clock=lambda: now[0])
+    limiter.begin_attempt("198.51.100.10")
+
+    now[0] = 901.0
+    limiter.begin_attempt("198.51.100.11")
+
+    assert "198.51.100.10" not in limiter._attempts

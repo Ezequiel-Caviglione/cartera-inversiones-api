@@ -17,12 +17,22 @@ class LoginRateLimiter:
         self._clock = clock
         self._attempts: dict[str, deque[float]] = {}
         self._lock = Lock()
+        self._last_cleanup = self._clock()
 
     def begin_attempt(self, ip: str) -> int | None:
         now = self._clock()
         cutoff = now - self._window_seconds
 
         with self._lock:
+            if now - self._last_cleanup >= min(self._window_seconds, 60):
+                # ponytail: local single-worker limiter with periodic O(n) cleanup; use shared storage when scaling out.
+                for tracked_ip, timestamps in tuple(self._attempts.items()):
+                    while timestamps and timestamps[0] <= cutoff:
+                        timestamps.popleft()
+                    if not timestamps:
+                        self._attempts.pop(tracked_ip, None)
+                self._last_cleanup = now
+
             attempts = self._attempts.setdefault(ip, deque())
             while attempts and attempts[0] <= cutoff:
                 attempts.popleft()

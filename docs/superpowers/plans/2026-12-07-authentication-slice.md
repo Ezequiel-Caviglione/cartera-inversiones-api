@@ -427,7 +427,7 @@ def test_login_limiter_blocks_after_five_and_expires_window():
 ```
 
 - [ ] Ejecutar `python -m pytest tests/unit/test_login_rate_limit.py -q` y confirmar FAIL porque el limitador no existe.
-- [ ] Implementar `begin_attempt` con `collections.deque`, poda de timestamps anteriores a `clock() - window_seconds` y `threading.Lock`; bajo el mismo lock, si ya hay cinco marcas retorna `ceil(oldest + window_seconds - now)`, de lo contrario agrega el timestamp y retorna `None`. Eliminar colas vacías para no acumular IPs indefinidamente.
+- [ ] Implementar `begin_attempt` con `collections.deque`, poda de timestamps anteriores a `clock() - window_seconds` y `threading.Lock`; bajo el mismo lock, si ya hay cinco marcas retorna `ceil(oldest + window_seconds - now)`, de lo contrario agrega el timestamp y retorna `None`. Cada `min(window_seconds, 60)` segundos barrer expirados de todas las IPs y eliminar colas vacías para limitar retención de memoria.
 - [ ] Escribir integración para crear usuario, login correcto, verificar `token_type`, vencimiento cercano a 30 minutos y comprobar que `SHA256(access_token)` coincide con `sessions.token_digest` sin guardar el token plano.
 - [ ] Usar este test de login para verificar el contrato feliz y el digest:
 
