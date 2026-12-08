@@ -1,6 +1,7 @@
+from datetime import datetime, timedelta, timezone
+
 import psycopg
 from psycopg_pool import ConnectionPool
-from datetime import datetime, timedelta, timezone
 
 from cartera_api.auth.rate_limit import LoginRateLimiter
 from cartera_api.auth.repository import (
