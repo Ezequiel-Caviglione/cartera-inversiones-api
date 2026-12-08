@@ -20,13 +20,13 @@ Este contrato describe recursos y permisos, independiente de una interfaz fronte
 | `POST` | `/api/v1/auth/logout` | Usuario autenticado | `204 No Content`; revoca la sesión actual. |
 | `GET` | `/api/v1/me` | Usuario autenticado | `200 OK`; devuelve identidad y rol actuales, nunca hash o token. |
 
-Registro devuelve `201 Created` con `{"id":"<uuid>","email":"ana@example.test","role":"USER"}`. `GET /api/v1/me` devuelve el mismo formato. Login y logout devuelven los formatos descritos arriba.
+Registro devuelve `201 Created` con `{"id":"<uuid>","email":"ana@example.com","role":"USER"}`. `GET /api/v1/me` devuelve el mismo formato. Login y logout devuelven los formatos descritos arriba.
 
 Registro:
 
 ```json
 {
-  "email": "ana@example.test",
+  "email": "ana@example.com",
   "password": "Ejemplo-No-Usar-Real-123!"
 }
 ```
@@ -37,7 +37,7 @@ Login:
 
 ```json
 {
-  "email": "ana@example.test",
+  "email": "ana@example.com",
   "password": "Ejemplo-No-Usar-Real-123!"
 }
 ```

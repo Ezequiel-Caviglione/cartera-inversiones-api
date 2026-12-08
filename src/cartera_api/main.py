@@ -2,10 +2,13 @@ from contextlib import asynccontextmanager
 from typing import AsyncIterator
 
 from fastapi import FastAPI
+from fastapi.exceptions import RequestValidationError
 from psycopg_pool import ConnectionPool
 
+from cartera_api.auth.routes import router as auth_router
 from cartera_api.config import Settings
 from cartera_api.database import open_pool
+from cartera_api.errors import ApiError, api_error_handler, validation_error_handler
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -19,7 +22,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         finally:
             pool.close()
 
-    return FastAPI(lifespan=lifespan)
+    app = FastAPI(lifespan=lifespan)
+    app.include_router(auth_router)
+    app.add_exception_handler(ApiError, api_error_handler)
+    app.add_exception_handler(RequestValidationError, validation_error_handler)
+    return app
 
 
 app = create_app()
