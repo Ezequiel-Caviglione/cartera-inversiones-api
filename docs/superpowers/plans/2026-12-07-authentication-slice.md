@@ -6,7 +6,7 @@
 
 **Architecture:** Aplicación síncrona FastAPI bajo `src/cartera_api`, SQL parametrizado por Psycopg 3 y un pool creado/cerrado en el lifespan. Yoyo aplica migraciones SQL versionadas; Docker Compose administra sólo PostgreSQL. Las rutas de autenticación usan servicios pequeños y las consultas SQL quedan en un módulo de repositorio.
 
-**Tech Stack:** Python 3.11+, FastAPI, Uvicorn, Psycopg 3 (`psycopg[binary,pool]`), Yoyo Migrations, `pwdlib[argon2]`, Pydantic `EmailStr` + `email-validator`, pytest, HTTPX, PostgreSQL 17, Docker Compose.
+**Tech Stack:** Python 3.11+, FastAPI, Uvicorn, Psycopg 3 (`psycopg[binary,pool]`), Yoyo Migrations, `pwdlib[argon2]`, Pydantic `EmailStr` + `email-validator`, pytest, HTTPX2, PostgreSQL 17, Docker Compose.
 
 ## Global Constraints
 
@@ -71,7 +71,7 @@
 - `get_pool(request: Request) -> ConnectionPool` devuelve `request.app.state.pool`.
 - El fixture `test_settings` usa `TEST_DATABASE_URL`, cuyo nombre de base debe ser exactamente `cartera_test`.
 
-- [ ] Crear `pyproject.toml` con `requires-python = ">=3.11"`, backend `setuptools.build_meta`, layout `src`, dependencias runtime `fastapi`, `uvicorn`, `psycopg[binary,pool]`, `pwdlib[argon2]`, `email-validator`, `yoyo-migrations` y extra `dev` con `pytest` y `httpx`.
+- [ ] Crear `pyproject.toml` con `requires-python = ">=3.11"`, backend `setuptools.build_meta`, layout `src`, dependencias runtime `fastapi`, `uvicorn`, `psycopg[binary,pool]`, `pwdlib[argon2]`, `email-validator`, `yoyo-migrations` y extra `dev` con `pytest` y `httpx2`.
 - [ ] Agregar al `pyproject.toml` `[tool.setuptools.packages.find] where = ["src"]` y `[tool.pytest.ini_options] testpaths = ["tests"]`.
 
 ```toml
@@ -93,7 +93,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest", "httpx"]
+dev = ["pytest", "httpx2"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
