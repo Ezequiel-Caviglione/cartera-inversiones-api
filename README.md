@@ -77,7 +77,7 @@ export TEST_DATABASE_URL='postgresql://cartera:local-development-only@localhost:
 ./.venv/bin/python -m pytest
 ```
 
-In another terminal, set `DATABASE_URL` back to the development database and run:
+En otra terminal, vuelve a establecer `DATABASE_URL` con la base de desarrollo y ejecuta:
 
 ```bash
 export DATABASE_URL='postgresql://cartera:local-development-only@localhost:5433/cartera_dev'
