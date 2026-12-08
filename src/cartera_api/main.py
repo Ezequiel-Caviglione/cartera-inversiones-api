@@ -5,6 +5,7 @@ from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 from psycopg_pool import ConnectionPool
 
+from cartera_api.auth.rate_limit import LoginRateLimiter
 from cartera_api.auth.routes import router as auth_router
 from cartera_api.config import Settings
 from cartera_api.database import open_pool
@@ -23,6 +24,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             pool.close()
 
     app = FastAPI(lifespan=lifespan)
+    app.state.login_rate_limiter = LoginRateLimiter()
     app.include_router(auth_router)
     app.add_exception_handler(ApiError, api_error_handler)
     app.add_exception_handler(RequestValidationError, validation_error_handler)

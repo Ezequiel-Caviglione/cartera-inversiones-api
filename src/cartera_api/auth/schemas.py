@@ -1,4 +1,5 @@
 from typing import Annotated, Literal
+from datetime import datetime
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
@@ -16,7 +17,17 @@ class RegisterRequest(BaseModel):
         return value.strip().lower() if isinstance(value, str) else value
 
 
+class LoginRequest(RegisterRequest):
+    pass
+
+
 class UserResponse(BaseModel):
     id: UUID
     email: EmailStr
     role: Literal["USER", "ADMIN"]
+
+
+class TokenResponse(BaseModel):
+    access_token: str
+    token_type: Literal["bearer"] = "bearer"
+    expires_at: datetime
